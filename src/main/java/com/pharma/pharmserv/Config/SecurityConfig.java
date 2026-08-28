@@ -32,7 +32,7 @@ public class SecurityConfig {
         public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
                 http.cors(cors -> cors.configurationSource(request -> {
                         var corsConfig = new org.springframework.web.cors.CorsConfiguration();
-                        corsConfig.setAllowedOrigins(List.of("http://localhost:4200"));
+                        corsConfig.setAllowedOrigins(List.of("http://localhost:4200", "http://localhost"));
                         corsConfig.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
                         corsConfig.setAllowedHeaders(List.of("*"));
                         corsConfig.setAllowCredentials(true);
