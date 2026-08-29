@@ -25,6 +25,7 @@ services:
       - ./.mvn:/app/.mvn
       - ./pom.xml:/app/pom.xml
       - ./mvnw:/app/mvnw
+      - ./target:/app/target
 
     depends_on:
       db-server:
