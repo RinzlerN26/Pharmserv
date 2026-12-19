@@ -10,8 +10,7 @@ public class UserUpdateRequest {
     @Email(message = "Invalid email")
     private String userEmail;
 
-    @Size(min = 4, max = 20, message = "User ID must be between 4 and 20 characters")
-    private String userId;
+    private String currentPassword;
 
     @Size(min = 8, message = "Password must be at least 8 characters")
     private String userPass;
@@ -32,12 +31,12 @@ public class UserUpdateRequest {
         this.userEmail = userEmail;
     }
 
-    public String getUserId() {
-        return userId;
+    public String getCurrentPassword() {
+        return currentPassword;
     }
 
-    public void setUserId(String userId) {
-        this.userId = userId;
+    public void setCurrentPassword(String currentPassword) {
+        this.currentPassword = currentPassword;
     }
 
     public String getUserPass() {

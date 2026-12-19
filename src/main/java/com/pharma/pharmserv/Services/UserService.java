@@ -13,6 +13,8 @@ import com.pharma.pharmserv.DTO.Response.UserResponse;
 import com.pharma.pharmserv.Entities.User;
 import com.pharma.pharmserv.Enums.Role;
 import com.pharma.pharmserv.Exception.CustomServiceException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -60,7 +62,27 @@ public class UserService {
                 .map(user -> this.convertToAdminResponse(user));
     }
 
+    private User getCurrentUser() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+
+        if (authentication == null) {
+            throw new CustomServiceException(HttpStatus.UNAUTHORIZED, "User is not authenticated.");
+        }
+
+        return userRepository.findByUserId(authentication.getName())
+                .orElseThrow(() -> new CustomServiceException(
+                        HttpStatus.UNAUTHORIZED, "User is not authenticated."));
+    }
+
     public UserResponse getUserDetails(String userStringId) {
+        User currentUser = getCurrentUser();
+
+        if (currentUser.getRole() != Role.ADMIN
+                && !currentUser.getUserId().equalsIgnoreCase(userStringId)) {
+            throw new CustomServiceException(
+                    HttpStatus.FORBIDDEN, "You are not allowed to view this user.");
+        }
+
         User user = userRepository.findByUserId(userStringId)
                 .orElseThrow(() -> new CustomServiceException(HttpStatus.NOT_FOUND, "User Not Found."));
         return this.convertToResponse(user);
@@ -70,7 +92,15 @@ public class UserService {
             Integer userId,
             UserUpdateRequest updatedUserDetails) {
 
-        User user = userRepository.findById(userId.intValue())
+        User currentUser = getCurrentUser();
+        boolean isSelf = currentUser.getId().equals(userId);
+
+        if (!isSelf && currentUser.getRole() != Role.ADMIN) {
+            throw new CustomServiceException(
+                    HttpStatus.FORBIDDEN, "You are not allowed to modify this user.");
+        }
+
+        User user = userRepository.findById(userId)
                 .orElseThrow(() -> new CustomServiceException(HttpStatus.NOT_FOUND, "User Not Found."));
 
         if (updatedUserDetails.getUserName() != null) {
@@ -79,22 +109,26 @@ public class UserService {
         }
 
         if (updatedUserDetails.getUserEmail() != null) {
+            if (userRepository.existsByUserEmailAndIdNot(
+                    updatedUserDetails.getUserEmail(), userId)) {
+                throw new CustomServiceException(HttpStatus.CONFLICT, "Email already exists.");
+            }
             user.setUserEmail(
                     updatedUserDetails.getUserEmail());
         }
 
-        if (updatedUserDetails.getUserId() != null) {
-            user.setUserId(
-                    updatedUserDetails.getUserId());
-        }
-
         if (updatedUserDetails.getUserPass() != null) {
+            if (isSelf && (updatedUserDetails.getCurrentPassword() == null
+                    || !passwordEncoder.matches(
+                            updatedUserDetails.getCurrentPassword(), user.getUserPass()))) {
+                throw new CustomServiceException(
+                        HttpStatus.BAD_REQUEST, "Current password is incorrect.");
+            }
             user.setUserPass(
                     passwordEncoder.encode(
                             updatedUserDetails.getUserPass()));
         }
-        userRepository.save(Objects.requireNonNull(user));
-
+        userRepository.save(user);
     }
 
     public void deleteUserById(Integer userId) {

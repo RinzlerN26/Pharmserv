@@ -78,6 +78,7 @@ public class UserController {
     @Operation(summary = "Get user details", description = "Returns the details of a user using the user string ID.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "User found"),
+            @ApiResponse(responseCode = "403", description = "Not your profile and not an admin"),
             @ApiResponse(responseCode = "404", description = "User not found"),
             @ApiResponse(responseCode = "500", description = "Internal server error")
     })
@@ -92,19 +93,16 @@ public class UserController {
     @Operation(summary = "Update user", description = "Updates an existing user's profile information.")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "User updated successfully"),
-            @ApiResponse(responseCode = "400", description = "Invalid request"),
+            @ApiResponse(responseCode = "400", description = "Invalid request or wrong current password"),
+            @ApiResponse(responseCode = "403", description = "Not your profile and not an admin"),
             @ApiResponse(responseCode = "404", description = "User not found"),
+            @ApiResponse(responseCode = "409", description = "Email already exists"),
             @ApiResponse(responseCode = "500", description = "Internal server error")
     })
     public ResponseEntity<?> updateUser(@Parameter(description = "User ID", example = "1") @PathVariable Integer userId,
             @Valid @RequestBody UserUpdateRequest userDetails) {
-        try {
-            userService.updateUserById(userId, userDetails);
-            return ResponseEntity.noContent().build();
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Error occurred while updating user details: " + e.getMessage());
-        }
+        userService.updateUserById(userId, userDetails);
+        return ResponseEntity.noContent().build();
     }
 
     @PreAuthorize("hasRole('ADMIN')")
