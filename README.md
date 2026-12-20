@@ -1,5 +1,7 @@
 # Pharmserv
 
+[![CI](https://github.com/RinzlerN26/Pharmserv/actions/workflows/ci.yml/badge.svg)](https://github.com/RinzlerN26/Pharmserv/actions/workflows/ci.yml)
+
 Pharmserv is a pharmaceutical entry management application built with Spring Boot and Angular.
 
 The application supports three development and deployment modes:

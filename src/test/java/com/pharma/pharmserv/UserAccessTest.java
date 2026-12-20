@@ -8,29 +8,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.ResultActions;
 
 import com.pharma.pharmserv.Entities.User;
 import com.pharma.pharmserv.Enums.Role;
-import com.pharma.pharmserv.Repositories.UserRepository;
-import com.pharma.pharmserv.Services.JwtService;
 
+@SuppressWarnings("null")
 class UserAccessTest extends IntegrationTestBase {
 
-    private static final String OLD_PASSWORD = "old-password";
+    private static final String OLD_PASSWORD = PASSWORD;
     private static final String NEW_PASSWORD = "new-password";
-
-    @Autowired
-    private UserRepository userRepository;
-
-    @Autowired
-    private PasswordEncoder passwordEncoder;
-
-    @Autowired
-    private JwtService jwtService;
 
     private User alice;
     private User bob;
@@ -38,7 +26,6 @@ class UserAccessTest extends IntegrationTestBase {
 
     @BeforeEach
     void setUp() {
-        userRepository.deleteAll();
         alice = saveUser("alice", Role.USER);
         bob = saveUser("bobby", Role.USER);
         admin = saveUser("admin", Role.ADMIN);
@@ -145,10 +132,6 @@ class UserAccessTest extends IntegrationTestBase {
                 .content(json));
     }
 
-    private String bearer(User user) {
-        return "Bearer " + jwtService.generateToken(user.getUserId(), user.getRole());
-    }
-
     private User reload(User user) {
         return userRepository.findById(user.getId()).orElseThrow();
     }
@@ -157,13 +140,4 @@ class UserAccessTest extends IntegrationTestBase {
         assertThat(passwordEncoder.matches(rawPassword, reload(user).getUserPass())).isTrue();
     }
 
-    private User saveUser(String userId, Role role) {
-        User user = new User();
-        user.setUserId(userId);
-        user.setUserName(userId);
-        user.setUserEmail(userId + "@example.com");
-        user.setUserPass(passwordEncoder.encode(OLD_PASSWORD));
-        user.setRole(role);
-        return userRepository.save(user);
-    }
 }
