@@ -11,18 +11,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
-
-//Migration Commands
-// SELECT TABLE_NAME, CONSTRAINT_NAME, DELETE_RULE
-// FROM information_schema.REFERENTIAL_CONSTRAINTS
-// WHERE TABLE_NAME = 'pharma';
-// ALTER TABLE pharma
-// DROP FOREIGN KEY 'ENTER CONSTRAINT_NAME HERE';
-
-// ALTER TABLE pharma
-// ADD CONSTRAINT 'ENTER CONSTRAINT_NAME HERE'
-// FOREIGN KEY (user_id)
-// REFERENCES user(id) ON DELETE CASCADE;
+import java.math.BigDecimal;
 
 @Entity
 public class Pharma {
@@ -38,7 +27,8 @@ public class Pharma {
 
     @NotNull(message = "Purchase rate is required")
     @Positive(message = "Purchase rate must be greater than 0")
-    private Integer purchaseRate;
+    @Column(nullable = false, precision = 10, scale = 2)
+    private BigDecimal purchaseRate;
 
     @NotBlank(message = "Dealer name is required")
     private String dealerName;
@@ -80,11 +70,11 @@ public class Pharma {
         this.companyName = companyName;
     }
 
-    public Integer getPurchaseRate() {
+    public BigDecimal getPurchaseRate() {
         return purchaseRate;
     }
 
-    public void setPurchaseRate(Integer purchaseRate) {
+    public void setPurchaseRate(BigDecimal purchaseRate) {
         this.purchaseRate = purchaseRate;
     }
 

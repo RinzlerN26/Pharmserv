@@ -1,7 +1,9 @@
 package com.pharma.pharmserv.DTO.Request;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -19,7 +21,8 @@ public class PharmaRequest {
 
     @NotNull(message = "Purchase rate is required")
     @Positive(message = "Purchase rate must be greater than 0")
-    private Integer purchaseRate;
+    @Digits(integer = 8, fraction = 2, message = "Purchase rate can have up to 8 digits and 2 decimal places")
+    private BigDecimal purchaseRate;
 
     @NotNull(message = "Expiry date is required")
     private LocalDate expiryDate;
@@ -28,7 +31,7 @@ public class PharmaRequest {
     }
 
     public PharmaRequest(String medicineName, String companyName,
-            String dealerName, Integer purchaseRate,
+            String dealerName, BigDecimal purchaseRate,
             LocalDate expiryDate) {
         this.medicineName = medicineName;
         this.companyName = companyName;
@@ -61,11 +64,11 @@ public class PharmaRequest {
         this.dealerName = dealerName;
     }
 
-    public Integer getPurchaseRate() {
+    public BigDecimal getPurchaseRate() {
         return purchaseRate;
     }
 
-    public void setPurchaseRate(Integer purchaseRate) {
+    public void setPurchaseRate(BigDecimal purchaseRate) {
         this.purchaseRate = purchaseRate;
     }
 

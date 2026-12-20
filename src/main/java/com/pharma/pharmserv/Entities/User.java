@@ -17,6 +17,7 @@ public class User {
   @NotBlank(message = "Username is required")
   private String userName;
 
+  @Column(unique = true, nullable = false)
   @Email(message = "Invalid email")
   @NotBlank(message = "Email is required")
   private String userEmail;

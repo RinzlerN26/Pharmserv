@@ -1,5 +1,6 @@
 package com.pharma.pharmserv.DTO.Response;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 public class PharmaResponse {
@@ -7,7 +8,7 @@ public class PharmaResponse {
     private Integer pharmaId;
     private String medicineName;
     private String companyName;
-    private Integer purchaseRate;
+    private BigDecimal purchaseRate;
     private String dealerName;
     private LocalDate expiryDate;
     private Integer userId;
@@ -18,7 +19,7 @@ public class PharmaResponse {
     public PharmaResponse(Integer pharmaId,
             String medicineName,
             String companyName,
-            Integer purchaseRate,
+            BigDecimal purchaseRate,
             String dealerName,
             LocalDate expiryDate,
             Integer userId) {
@@ -55,11 +56,11 @@ public class PharmaResponse {
         this.companyName = companyName;
     }
 
-    public Integer getPurchaseRate() {
+    public BigDecimal getPurchaseRate() {
         return purchaseRate;
     }
 
-    public void setPurchaseRate(Integer purchaseRate) {
+    public void setPurchaseRate(BigDecimal purchaseRate) {
         this.purchaseRate = purchaseRate;
     }
 
