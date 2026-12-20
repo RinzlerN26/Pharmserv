@@ -1,6 +1,7 @@
 package com.pharma.pharmserv.Services;
 
 import java.util.Objects;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -19,6 +20,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
+import org.springframework.data.domain.Sort;
 
 @Service
 public class UserService {
@@ -51,7 +53,7 @@ public class UserService {
 
     public Page<AdminUserResponse> getAllUsers(int page, int size, String search) {
 
-        Pageable pageable = PageRequest.of(page - 1, size);
+        Pageable pageable = PageRequest.of(page - 1, size, Sort.by("id"));
 
         if (search == null || search.isBlank()) {
             return userRepository.findAll(pageable)
@@ -100,7 +102,7 @@ public class UserService {
                     HttpStatus.FORBIDDEN, "You are not allowed to modify this user.");
         }
 
-        User user = userRepository.findById(userId)
+        User user = userRepository.findById(userId.intValue())
                 .orElseThrow(() -> new CustomServiceException(HttpStatus.NOT_FOUND, "User Not Found."));
 
         if (updatedUserDetails.getUserName() != null) {
@@ -128,7 +130,7 @@ public class UserService {
                     passwordEncoder.encode(
                             updatedUserDetails.getUserPass()));
         }
-        userRepository.save(user);
+        userRepository.save(Objects.requireNonNull(user));
     }
 
     public void deleteUserById(Integer userId) {

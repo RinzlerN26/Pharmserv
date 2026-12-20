@@ -27,11 +27,9 @@ public class AuthService {
     public String authenticate(String userStringId, String userPass) {
 
         User user = userRepository.findByUserId(userStringId)
-                .orElseThrow(() -> new CustomServiceException(HttpStatus.NOT_FOUND, "User Not Found."));
-
-        if (!passwordEncoder.matches(userPass, user.getUserPass())) {
-            throw new CustomServiceException(HttpStatus.UNAUTHORIZED, "Invalid credentials.");
-        }
+                .filter(found -> passwordEncoder.matches(userPass, found.getUserPass()))
+                .orElseThrow(() -> new CustomServiceException(
+                        HttpStatus.UNAUTHORIZED, "Invalid credentials."));
 
         return jwtService.generateToken(userStringId, user.getRole());
     }

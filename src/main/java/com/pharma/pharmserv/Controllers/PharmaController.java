@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.pharma.pharmserv.DTO.Request.PharmaRequest;
+import com.pharma.pharmserv.DTO.Request.PharmaUpdateRequest;
 import com.pharma.pharmserv.DTO.Response.PharmaResponse;
 import com.pharma.pharmserv.Services.PharmaService;
 
@@ -26,6 +27,9 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 
 @RestController
 @RequestMapping(path = "/ms/pharma")
@@ -39,23 +43,12 @@ public class PharmaController {
     @Operation(summary = "Add a new pharmaceutical entry", description = "Creates a new pharmaceutical record for a specific user.")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Entry created successfully"),
-            @ApiResponse(responseCode = "404", description = "User not found"),
+            @ApiResponse(responseCode = "400", description = "Invalid request"),
             @ApiResponse(responseCode = "500", description = "Internal server error")
     })
-    public ResponseEntity<Map<String, String>> addPharmaEntry(@RequestBody PharmaRequest request) {
-        try {
-            String addEntryResult = pharmaService.addNewPharmaEntry(request);
-
-            if (addEntryResult == "User Not Found.") {
-                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", "User Not Found."));
-            }
-            return ResponseEntity.status(HttpStatus.CREATED)
-                    .body(Map.of("message", "Entry Added Successfully."));
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(Map.of("message", "Error occurred while adding entry: " + e.getMessage()));
-        }
-
+    public ResponseEntity<Map<String, String>> addPharmaEntry(@Valid @RequestBody PharmaRequest request) {
+        String message = pharmaService.addNewPharmaEntry(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("message", message));
     }
 
     @PreAuthorize("hasRole('ADMIN')")
@@ -65,19 +58,14 @@ public class PharmaController {
             @ApiResponse(responseCode = "200", description = "Entries retrieved successfully"),
             @ApiResponse(responseCode = "500", description = "Internal server error")
     })
-    public ResponseEntity<?> getAllPharmaEntries(@RequestParam(defaultValue = "1") int page,
+    public ResponseEntity<?> getAllPharmaEntries(
+            @RequestParam(defaultValue = "1") @Min(value = 1, message = "Page must be at least 1") int page,
 
-            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "10") @Min(value = 1, message = "Size must be at least 1") @Max(value = 100, message = "Size cannot be more than 100") int size,
 
             @RequestParam(required = false) String search) {
-        try {
-            Page<PharmaResponse> pharmaPage = pharmaService.getAllPharmaEntries(page, size, search);
-
-            return ResponseEntity.ok(pharmaPage);
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Error occurred while fetching users: " + e.getMessage());
-        }
+        Page<PharmaResponse> pharmaPage = pharmaService.getAllPharmaEntries(page, size, search);
+        return ResponseEntity.ok(pharmaPage);
     }
 
     @GetMapping("/get-user-pharma-entries")
@@ -88,19 +76,13 @@ public class PharmaController {
             @ApiResponse(responseCode = "500", description = "Internal server error")
     })
     public ResponseEntity<?> getPharmaEntriesByUser(
-            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "1") @Min(value = 1, message = "Page must be at least 1") int page,
 
-            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "10") @Min(value = 1, message = "Size must be at least 1") @Max(value = 100, message = "Size cannot be more than 100") int size,
 
             @RequestParam(required = false) String search) {
-        try {
-            Page<PharmaResponse> pharmaPage = pharmaService.getPharmaEntriesByUser(page, size, search);
-
-            return ResponseEntity.ok(pharmaPage);
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Error occurred while adding entry: " + e.getMessage());
-        }
+        Page<PharmaResponse> pharmaPage = pharmaService.getPharmaEntriesByUser(page, size, search);
+        return ResponseEntity.ok(pharmaPage);
     }
 
     @PatchMapping(path = "/update-pharma-entry/{pharmaId}")
@@ -112,14 +94,9 @@ public class PharmaController {
     })
     public ResponseEntity<?> updateUser(
             @Parameter(description = "Pharmaceutical Entry ID", example = "55") @PathVariable Integer pharmaId,
-            @RequestBody Map<String, Object> pharmaDetails) {
-        try {
-            pharmaService.updatePharmaEntry(pharmaId, pharmaDetails);
-            return ResponseEntity.noContent().build();
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Error occurred while updating user details: " + e.getMessage());
-        }
+            @Valid @RequestBody PharmaUpdateRequest pharmaDetails) {
+        pharmaService.updatePharmaEntry(pharmaId, pharmaDetails);
+        return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping(path = "/delete-pharma-entry/{pharmaId}")
@@ -131,13 +108,8 @@ public class PharmaController {
     })
     public ResponseEntity<?> deletePharmaEntriesByUser(
             @Parameter(description = "Pharmaceutical Entry ID", example = "55") @PathVariable Integer pharmaId) {
-        try {
-            pharmaService.deletePharmaEntry(pharmaId);
-            return ResponseEntity.noContent().build();
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Error occurred while deleting pharmaceutical entry: " + e.getMessage());
-        }
+        pharmaService.deletePharmaEntry(pharmaId);
+        return ResponseEntity.noContent().build();
     }
 
 }

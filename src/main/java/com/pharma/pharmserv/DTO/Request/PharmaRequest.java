@@ -2,12 +2,26 @@ package com.pharma.pharmserv.DTO.Request;
 
 import java.time.LocalDate;
 
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+
 public class PharmaRequest {
 
+    @NotBlank(message = "Medicine name is required")
     private String medicineName;
+
+    @NotBlank(message = "Company name is required")
     private String companyName;
+
+    @NotBlank(message = "Dealer name is required")
     private String dealerName;
+
+    @NotNull(message = "Purchase rate is required")
+    @Positive(message = "Purchase rate must be greater than 0")
     private Integer purchaseRate;
+
+    @NotNull(message = "Expiry date is required")
     private LocalDate expiryDate;
 
     public PharmaRequest() {

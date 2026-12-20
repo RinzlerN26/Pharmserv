@@ -1,13 +1,16 @@
 package com.pharma.pharmserv.DTO.Request;
 
 import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public class UserUpdateRequest {
 
+    @Pattern(regexp = "(?s).*\\S.*", message = "Username cannot be blank")
     private String userName;
 
     @Email(message = "Invalid email")
+    @Size(min = 1, message = "Email cannot be blank")
     private String userEmail;
 
     private String currentPassword;

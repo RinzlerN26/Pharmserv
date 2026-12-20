@@ -28,6 +28,9 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+
 import org.springframework.data.domain.Page;
 
 @RestController
@@ -42,19 +45,13 @@ public class UserController {
     @Operation(summary = "Create a new user", description = "Creates a new user in the system.")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "User created successfully"),
+            @ApiResponse(responseCode = "400", description = "Invalid request"),
+            @ApiResponse(responseCode = "409", description = "User ID or email already exists"),
             @ApiResponse(responseCode = "500", description = "Internal server error")
     })
-    public ResponseEntity<Map<String, String>> createNewUser(@RequestBody CreateUserRequest userDetails) {
-        // userDetails gets converted to User object
-        // Spring Boot binds JSON to the getter/setter names,
-        try {
-            userService.createNewUser(userDetails);
-            return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("message", "User Created Successfully"));
-
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(Map.of("message", "Error occurred while creating the user: " + e.getMessage()));
-        }
+    public ResponseEntity<Map<String, String>> createNewUser(@Valid @RequestBody CreateUserRequest userDetails) {
+        userService.createNewUser(userDetails);
+        return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("message", "User Created Successfully"));
     }
 
     @PreAuthorize("hasRole('ADMIN')")
@@ -64,9 +61,10 @@ public class UserController {
             @ApiResponse(responseCode = "200", description = "Users retrieved successfully"),
             @ApiResponse(responseCode = "500", description = "Internal server error")
     })
-    public ResponseEntity<Page<AdminUserResponse>> getAllUsers(@RequestParam(defaultValue = "1") int page,
+    public ResponseEntity<Page<AdminUserResponse>> getAllUsers(
+            @RequestParam(defaultValue = "1") @Min(value = 1, message = "Page must be at least 1") int page,
 
-            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "10") @Min(value = 1, message = "Size must be at least 1") @Max(value = 100, message = "Size cannot be more than 100") int size,
 
             @RequestParam(required = false) String search) {
 
@@ -115,13 +113,8 @@ public class UserController {
     })
     public ResponseEntity<?> deleteUser(
             @Parameter(description = "User ID", example = "1") @PathVariable Integer userId) {
-        try {
-            userService.deleteUserById(userId);
-            return ResponseEntity.noContent().build();
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Error occurred while deleting user: " + e.getMessage());
-        }
+        userService.deleteUserById(userId);
+        return ResponseEntity.noContent().build();
     }
 
 }

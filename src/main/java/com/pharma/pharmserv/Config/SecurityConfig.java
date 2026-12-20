@@ -3,6 +3,7 @@ package com.pharma.pharmserv.Config;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -10,10 +11,13 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
-
+import org.springframework.web.servlet.HandlerExceptionResolver;
 import com.pharma.pharmserv.Filter.JwtAuthFilter;
 import com.pharma.pharmserv.Filter.LoginRateLimitFilter;
 import com.pharma.pharmserv.Filter.UserRateLimitFilter;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.util.Objects;
 
 @Configuration
 @EnableMethodSecurity
@@ -27,6 +31,10 @@ public class SecurityConfig {
 
         @Autowired
         private UserRateLimitFilter userRateLimitFilter;
+
+        @Autowired
+        @Qualifier("handlerExceptionResolver")
+        private HandlerExceptionResolver exceptionResolver;
 
         @Bean
         public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
@@ -57,6 +65,9 @@ public class SecurityConfig {
                                                                 "/ms/user/delete-user/**")
                                                 .hasRole("ADMIN")
                                                 .anyRequest().authenticated())
+                                .exceptionHandling(errors -> errors
+                                                .authenticationEntryPoint(this::sendError)
+                                                .accessDeniedHandler(this::sendError))
                                 .addFilterBefore(
                                                 jwtAuthFilter,
                                                 UsernamePasswordAuthenticationFilter.class)
@@ -68,5 +79,13 @@ public class SecurityConfig {
                                                 JwtAuthFilter.class);
 
                 return http.build();
+        }
+
+        private void sendError(HttpServletRequest request, HttpServletResponse response, Exception ex) {
+                exceptionResolver.resolveException(
+                                Objects.requireNonNull(request),
+                                Objects.requireNonNull(response),
+                                null,
+                                Objects.requireNonNull(ex));
         }
 }

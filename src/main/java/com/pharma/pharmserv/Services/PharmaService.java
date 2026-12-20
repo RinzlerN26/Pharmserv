@@ -1,9 +1,5 @@
 package com.pharma.pharmserv.Services;
 
-import java.time.LocalDate;
-import java.util.Map;
-import java.util.Objects;
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Page;
@@ -14,12 +10,14 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import com.pharma.pharmserv.DTO.Request.PharmaRequest;
+import com.pharma.pharmserv.DTO.Request.PharmaUpdateRequest;
 import com.pharma.pharmserv.DTO.Response.PharmaResponse;
 import com.pharma.pharmserv.Entities.Pharma;
 import com.pharma.pharmserv.Entities.User;
 import com.pharma.pharmserv.Exception.CustomServiceException;
 import com.pharma.pharmserv.Repositories.PharmaRepository;
 import com.pharma.pharmserv.Repositories.UserRepository;
+import org.springframework.data.domain.Sort;
 
 @Service
 public class PharmaService {
@@ -46,8 +44,8 @@ public class PharmaService {
 
         return userRepository.findByUserId(userStringId)
                 .orElseThrow(() -> new CustomServiceException(
-                        HttpStatus.NOT_FOUND,
-                        "User Not Found."));
+                        HttpStatus.UNAUTHORIZED,
+                        "User is not authenticated."));
     }
 
     public String addNewPharmaEntry(PharmaRequest request) {
@@ -71,7 +69,7 @@ public class PharmaService {
 
         User user = getAuthenticatedUser();
 
-        Pageable pageable = PageRequest.of(page - 1, size);
+        Pageable pageable = PageRequest.of(page - 1, size, Sort.by("id"));
 
         Page<Pharma> pharmaPage;
 
@@ -84,15 +82,13 @@ public class PharmaService {
         return pharmaPage.map(pharma -> this.convertToResponse(pharma));
     }
 
-    public void updatePharmaEntry(Integer pharmaId, Map<String, Object> updatedPharmaDetails) {
+    public void updatePharmaEntry(Integer pharmaId, PharmaUpdateRequest request) {
 
         User user = getAuthenticatedUser();
 
-        Pharma pharma = Objects.requireNonNull(
-                pharmaRepository.findById(pharmaId.intValue())
-                        .orElseThrow(
-                                () -> new CustomServiceException(HttpStatus.NOT_FOUND, "Pharmaceutical Not Found.")),
-                "Pharmaceutical must not be null");
+        Pharma pharma = pharmaRepository.findById(pharmaId.intValue())
+                .orElseThrow(() -> new CustomServiceException(
+                        HttpStatus.NOT_FOUND, "Pharmaceutical Not Found."));
 
         if (!pharma.getUserId().equals(user.getId())) {
             throw new CustomServiceException(
@@ -100,30 +96,23 @@ public class PharmaService {
                     "You are not allowed to modify this pharmaceutical entry.");
         }
 
-        updatedPharmaDetails.forEach((key, value) -> {
-            switch (key) {
-                case "medicineName":
-                    pharma.setMedicineName((String) value);
-                    break;
-                case "companyName":
-                    pharma.setCompanyName((String) value);
-                    break;
-                case "purchaseRate":
-                    pharma.setPurchaseRate((Integer) value);
-                    break;
-                case "dealerName":
-                    pharma.setDealerName((String) value);
-                    break;
-                case "expiryDate":
-                    pharma.setExpiryDate(LocalDate.parse((String) value));
-                    break;
-                default:
-                    break;
-            }
-        });
+        if (request.medicineName() != null) {
+            pharma.setMedicineName(request.medicineName());
+        }
+        if (request.companyName() != null) {
+            pharma.setCompanyName(request.companyName());
+        }
+        if (request.dealerName() != null) {
+            pharma.setDealerName(request.dealerName());
+        }
+        if (request.purchaseRate() != null) {
+            pharma.setPurchaseRate(request.purchaseRate());
+        }
+        if (request.expiryDate() != null) {
+            pharma.setExpiryDate(request.expiryDate());
+        }
 
         pharmaRepository.save(pharma);
-        return;
     }
 
     public void deletePharmaEntry(Integer pharmaId) {
@@ -145,7 +134,7 @@ public class PharmaService {
 
     public Page<PharmaResponse> getAllPharmaEntries(int page, int size, String search) {
 
-        Pageable pageable = PageRequest.of(page - 1, size);
+        Pageable pageable = PageRequest.of(page - 1, size, Sort.by("id"));
 
         Page<Pharma> pharmaPage;
 
