@@ -1,46 +1,58 @@
 package com.pharma.pharmserv.Services;
 
 import java.time.Duration;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 
 import io.github.bucket4j.Bucket;
 
 @Service
 public class RateLimitService {
 
-    private final Map<String, Bucket> buckets = new ConcurrentHashMap<>();
+    private final Cache<String, Bucket> buckets = Caffeine.newBuilder()
+            .expireAfterAccess(Duration.ofMinutes(10))
+            .maximumSize(100_000)
+            .build();
 
-    private final long capacity;
-    private final long refillTokens;
-    private final long refillDurationSeconds;
+    private final long loginPerMinute;
+    private final long signupPerMinute;
+    private final long userPerMinute;
 
     public RateLimitService(
-            @Value("${rate-limit.capacity}") long capacity,
-            @Value("${rate-limit.refill-tokens}") long refillTokens,
-            @Value("${rate-limit.refill-duration-seconds}") long refillDurationSeconds) {
+            @Value("${rate-limit.login-per-minute}") long loginPerMinute,
+            @Value("${rate-limit.signup-per-minute}") long signupPerMinute,
+            @Value("${rate-limit.user-per-minute}") long userPerMinute) {
 
-        this.capacity = capacity;
-        this.refillTokens = refillTokens;
-        this.refillDurationSeconds = refillDurationSeconds;
+        this.loginPerMinute = loginPerMinute;
+        this.signupPerMinute = signupPerMinute;
+        this.userPerMinute = userPerMinute;
     }
 
-    private Bucket createNewBucket() {
+    public boolean allowLogin(String clientIp) {
+        return tryConsume("login:" + clientIp, loginPerMinute);
+    }
+
+    public boolean allowSignup(String clientIp) {
+        return tryConsume("signup:" + clientIp, signupPerMinute);
+    }
+
+    public boolean allowUser(String userStringId) {
+        return tryConsume("user:" + userStringId, userPerMinute);
+    }
+
+    private boolean tryConsume(String key, long perMinute) {
+        return buckets.get(key, k -> createBucket(perMinute)).tryConsume(1);
+    }
+
+    private Bucket createBucket(long perMinute) {
         return Bucket.builder()
                 .addLimit(limit -> limit
-                        .capacity(capacity)
-                        .refillGreedy(
-                                refillTokens,
-                                Duration.ofSeconds(refillDurationSeconds)))
+                        .capacity(perMinute)
+                        .refillGreedy(perMinute, Duration.ofMinutes(1)))
                 .build();
-    }
-
-    public Bucket resolveBucket(String key) {
-        return buckets.computeIfAbsent(
-                key,
-                k -> createNewBucket());
     }
 }

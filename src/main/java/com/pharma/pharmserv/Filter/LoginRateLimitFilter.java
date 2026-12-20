@@ -2,25 +2,28 @@ package com.pharma.pharmserv.Filter;
 
 import java.io.IOException;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.lang.NonNull;
-import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.servlet.HandlerExceptionResolver;
+import org.springframework.web.util.UrlPathHelper;
 
+import com.pharma.pharmserv.Exception.CustomServiceException;
 import com.pharma.pharmserv.Services.RateLimitService;
 
-import io.github.bucket4j.Bucket;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
-@Component
 public class LoginRateLimitFilter extends OncePerRequestFilter {
 
     private final RateLimitService rateLimitService;
+    private final HandlerExceptionResolver exceptionResolver;
 
-    public LoginRateLimitFilter(RateLimitService rateLimitService) {
+    public LoginRateLimitFilter(RateLimitService rateLimitService, HandlerExceptionResolver exceptionResolver) {
         this.rateLimitService = rateLimitService;
+        this.exceptionResolver = exceptionResolver;
     }
 
     @Override
@@ -30,39 +33,21 @@ public class LoginRateLimitFilter extends OncePerRequestFilter {
             @NonNull FilterChain filterChain)
             throws ServletException, IOException {
 
-        if (!request.getRequestURI().equals("/ms/auth/login")) {
+        String path = UrlPathHelper.defaultInstance.getPathWithinApplication(request);
+        String clientIp = request.getRemoteAddr();
+
+        boolean allowed = switch (path) {
+            case "/ms/auth/login" -> rateLimitService.allowLogin(clientIp);
+            case "/ms/user/create-new-user" -> rateLimitService.allowSignup(clientIp);
+            default -> true;
+        };
+
+        if (allowed) {
             filterChain.doFilter(request, response);
             return;
         }
 
-        String clientIp = getClientIp(request);
-
-        Bucket bucket = rateLimitService.resolveBucket("login:ip:" + clientIp);
-
-        if (bucket.tryConsume(1)) {
-            filterChain.doFilter(request, response);
-            return;
-        }
-
-        response.setStatus(429);
-        response.setContentType("application/json");
-
-        response.getWriter().write("""
-                {
-                    "status": 429,
-                    "message": "Too many login attempts. Please try again later."
-                }
-                """);
-    }
-
-    private String getClientIp(HttpServletRequest request) {
-
-        String forwardedFor = request.getHeader("X-Forwarded-For");
-
-        if (forwardedFor != null && !forwardedFor.isBlank()) {
-            return forwardedFor.split(",")[0].trim();
-        }
-
-        return request.getRemoteAddr();
+        exceptionResolver.resolveException(request, response, null, new CustomServiceException(
+                HttpStatus.TOO_MANY_REQUESTS, "Too many attempts. Please try again in a minute."));
     }
 }

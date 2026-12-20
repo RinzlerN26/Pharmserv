@@ -15,6 +15,9 @@ import org.springframework.web.servlet.HandlerExceptionResolver;
 import com.pharma.pharmserv.Filter.JwtAuthFilter;
 import com.pharma.pharmserv.Filter.LoginRateLimitFilter;
 import com.pharma.pharmserv.Filter.UserRateLimitFilter;
+import com.pharma.pharmserv.Services.JwtService;
+import com.pharma.pharmserv.Services.RateLimitService;
+
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.Objects;
@@ -24,13 +27,10 @@ import java.util.Objects;
 public class SecurityConfig {
 
         @Autowired
-        private JwtAuthFilter jwtAuthFilter;
+        private JwtService jwtService;
 
         @Autowired
-        private LoginRateLimitFilter loginRateLimitFilter;
-
-        @Autowired
-        private UserRateLimitFilter userRateLimitFilter;
+        private RateLimitService rateLimitService;
 
         @Autowired
         @Qualifier("handlerExceptionResolver")
@@ -69,13 +69,13 @@ public class SecurityConfig {
                                                 .authenticationEntryPoint(this::sendError)
                                                 .accessDeniedHandler(this::sendError))
                                 .addFilterBefore(
-                                                jwtAuthFilter,
+                                                new JwtAuthFilter(jwtService),
                                                 UsernamePasswordAuthenticationFilter.class)
                                 .addFilterBefore(
-                                                loginRateLimitFilter,
+                                                new LoginRateLimitFilter(rateLimitService, exceptionResolver),
                                                 JwtAuthFilter.class)
                                 .addFilterAfter(
-                                                userRateLimitFilter,
+                                                new UserRateLimitFilter(rateLimitService, exceptionResolver),
                                                 JwtAuthFilter.class);
 
                 return http.build();
