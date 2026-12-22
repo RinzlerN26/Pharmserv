@@ -7,8 +7,8 @@ services:
     container_name: pharmserv-spring-server
     environment:
       SPRING_DATASOURCE_URL: jdbc:mysql://db-server:3306/pharmserv-db
-      SPRING_DATASOURCE_USERNAME: mysql
-      SPRING_DATASOURCE_PASSWORD: mysql
+      SPRING_DATASOURCE_USERNAME: ${DB_USERNAME:?DB_USERNAME missing in .env}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD missing in .env}
 
       JWT_SECRET_KEY: ${JWT_SECRET_KEY}
 
@@ -29,26 +29,18 @@ services:
     image: mysql:8.0.30
     container_name: pharmserv-mysql-server
     environment:
-      MYSQL_ROOT_PASSWORD: root
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?DB_ROOT_PASSWORD missing in .env}
       MYSQL_DATABASE: pharmserv-db
-      MYSQL_USER: mysql
-      MYSQL_PASSWORD: mysql
+      MYSQL_USER: ${DB_USERNAME:?DB_USERNAME missing in .env}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD missing in .env}
     volumes:
       - db-data:/var/lib/mysql
     healthcheck:
-      test:
-        [
-          "CMD",
-          "mysqladmin",
-          "ping",
-          "-h",
-          "localhost",
-          "-uroot",
-          "-proot"
-        ]
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u\"$$MYSQL_USER\" -p\"$$MYSQL_PASSWORD\""]
       interval: 5s
       timeout: 5s
       retries: 10
+      start_period: 60s
     restart: unless-stopped
 
 
@@ -56,41 +48,29 @@ services:
     image: phpmyadmin/phpmyadmin
     container_name: pharmserv-db-gui
     ports:
-      - "8081:80"
+      - "127.0.0.1:8081:80"
     environment:
       PMA_HOST: db-server
       PMA_PORT: 3306
-      MYSQL_ROOT_PASSWORD: root
     depends_on:
       db-server:
         condition: service_healthy
     restart: unless-stopped
 
 
-  ui:
+  caddy:
     build:
       context: ../Pharmserv-UI
       dockerfile: Dockerfile
-    container_name: pharmserv-ui
-    volumes:
-      - ui-build:/build-output
-    restart: "no"
-
-
-  caddy:
-    image: caddy:alpine
     container_name: pharmserv-caddy
     ports:
       - "80:80"
       - "443:443"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - ui-build:/usr/share/caddy:ro
       - caddy-data:/data
       - caddy-config:/config
     depends_on:
-      ui:
-        condition: service_completed_successfully
       spring-server:
         condition: service_started
     restart: unless-stopped
@@ -98,6 +78,5 @@ services:
 
 volumes:
   db-data:
-  ui-build:
   caddy-data:
   caddy-config:

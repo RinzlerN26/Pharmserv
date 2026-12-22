@@ -72,7 +72,12 @@ ADMIN_BOOTSTRAP_USER_ID
 ADMIN_BOOTSTRAP_USERNAME
 ADMIN_BOOTSTRAP_EMAIL
 ADMIN_BOOTSTRAP_PASSWORD
+DB_USERNAME
+DB_PASSWORD
+DB_ROOT_PASSWORD
 ```
+
+The `DB_*` variables are used only by the Docker production setup.
 
 ## Docker
 
@@ -255,6 +260,12 @@ The Angular application is compiled using:
 ```text
 npm run build
 ```
+
+The compiled files are copied into the Caddy image, so rebuilding the image always serves the latest UI.
+
+phpMyAdmin is only reachable from the host machine.
+
+MySQL applies the `DB_*` credentials only when the database volume is first created. Changing them in `.env` later does not change the existing database passwords.
 
 The Spring Boot application is compiled into a JAR and executed using Eclipse Temurin JRE 21.
 
