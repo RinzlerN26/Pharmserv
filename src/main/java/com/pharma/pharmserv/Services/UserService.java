@@ -134,6 +134,11 @@ public class UserService {
     }
 
     public void deleteUserById(Integer userId) {
+        if (getCurrentUser().getId().equals(userId)) {
+            throw new CustomServiceException(
+                    HttpStatus.BAD_REQUEST, "You cannot delete your own account.");
+        }
+
         userRepository.findById(userId.intValue())
                 .orElseThrow(() -> new CustomServiceException(HttpStatus.NOT_FOUND, "User Not Found."));
 
