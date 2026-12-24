@@ -1,10 +1,12 @@
 package com.pharma.pharmserv.Services;
 
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
+import jakarta.annotation.PostConstruct;
 
 import java.util.Date;
 import java.security.Key;
@@ -20,6 +22,16 @@ public class JwtService {
 
     @Value("${jwt.secret-key}")
     private String secretKey;
+
+    @PostConstruct
+    void checkSecretKey() {
+        try {
+            getSigningKey();
+        } catch (JwtException ex) {
+            throw new IllegalStateException(
+                    "JWT_SECRET_KEY must be a Base64 key of at least 32 bytes. See the README to generate one.", ex);
+        }
+    }
 
     private Key getSigningKey() {
         byte[] keyBytes = Decoders.BASE64.decode(secretKey);

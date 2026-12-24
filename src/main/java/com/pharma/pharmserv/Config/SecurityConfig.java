@@ -15,6 +15,7 @@ import org.springframework.web.servlet.HandlerExceptionResolver;
 import com.pharma.pharmserv.Filter.JwtAuthFilter;
 import com.pharma.pharmserv.Filter.LoginRateLimitFilter;
 import com.pharma.pharmserv.Filter.UserRateLimitFilter;
+import com.pharma.pharmserv.Repositories.UserRepository;
 import com.pharma.pharmserv.Services.JwtService;
 import com.pharma.pharmserv.Services.RateLimitService;
 
@@ -28,6 +29,9 @@ public class SecurityConfig {
 
         @Autowired
         private JwtService jwtService;
+
+        @Autowired
+        private UserRepository userRepository;
 
         @Autowired
         private RateLimitService rateLimitService;
@@ -69,7 +73,7 @@ public class SecurityConfig {
                                                 .authenticationEntryPoint(this::sendError)
                                                 .accessDeniedHandler(this::sendError))
                                 .addFilterBefore(
-                                                new JwtAuthFilter(jwtService),
+                                                new JwtAuthFilter(jwtService, userRepository, exceptionResolver),
                                                 UsernamePasswordAuthenticationFilter.class)
                                 .addFilterBefore(
                                                 new LoginRateLimitFilter(rateLimitService, exceptionResolver),

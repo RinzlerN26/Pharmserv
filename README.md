@@ -89,6 +89,14 @@ Copy-Item .env.example .env
 
 Then configure the required values in `.env`.
 
+`JWT_SECRET_KEY` must be a Base64 key of at least 32 bytes. Generate one with:
+
+```powershell
+$b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)
+```
+
+The application does not start if the key is missing or invalid.
+
 The `.env` file is ignored by Git and should never be committed.
 
 ## Local Spring Boot
@@ -102,10 +110,10 @@ $env:SPRING_DATASOURCE_URL="jdbc:mysql://localhost:3306/pharmserv-db"
 $env:SPRING_DATASOURCE_USERNAME="mysql"
 $env:SPRING_DATASOURCE_PASSWORD="mysql"
 
-$env:JWT_SECRET_KEY="your-secret"
+$env:JWT_SECRET_KEY="your-generated-key"
 
 $env:ADMIN_BOOTSTRAP_ENABLED="true"
-$env:ADMIN_BOOTSTRAP_USER_ID="1"
+$env:ADMIN_BOOTSTRAP_USER_ID="admin"
 $env:ADMIN_BOOTSTRAP_USERNAME="admin"
 $env:ADMIN_BOOTSTRAP_EMAIL="admin@example.com"
 $env:ADMIN_BOOTSTRAP_PASSWORD="your-password"
