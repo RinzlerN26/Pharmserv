@@ -2,7 +2,19 @@
 
 [![CI](https://github.com/RinzlerN26/Pharmserv/actions/workflows/ci.yml/badge.svg)](https://github.com/RinzlerN26/Pharmserv/actions/workflows/ci.yml)
 
-Pharmserv is a pharmaceutical entry management application built with Spring Boot and Angular.
+Pharmserv is a pharmacy inventory application built with Spring Boot and Angular. It tracks medicines, their batches, expiry dates and stock.
+
+## Features
+
+- **Batch-wise stock** — each medicine has batches with their own dealer, purchase rate, expiry date and quantity.
+- **Stock history** — every purchase and adjustment is recorded with the quantity left after it.
+- **Safe stock changes** — database row locks stop two changes at once from overwriting each other.
+- **Expiry and low stock warnings** — expired stock is not counted as available to sell.
+- **User accounts** — JWT sign-in, rate limiting, and an admin page to manage users.
+
+API documentation (Swagger UI) is available at `/ms/docs` on the backend.
+
+## Running Modes
 
 The application supports three development and deployment modes:
 

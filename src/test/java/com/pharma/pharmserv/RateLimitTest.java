@@ -83,7 +83,7 @@ class RateLimitTest extends IntegrationTestBase {
     private int listEntries(User user) {
         HttpHeaders headers = new HttpHeaders();
         headers.set("Authorization", bearer(user));
-        return http.exchange("/ms/pharma/get-user-pharma-entries", HttpMethod.GET,
+        return http.exchange("/ms/medicines", HttpMethod.GET,
                 new HttpEntity<>(headers), String.class)
                 .getStatusCode().value();
     }

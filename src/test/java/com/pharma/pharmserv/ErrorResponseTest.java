@@ -16,7 +16,7 @@ import com.pharma.pharmserv.Enums.Role;
 @SuppressWarnings("null")
 class ErrorResponseTest extends IntegrationTestBase {
 
-    private static final String LIST_URL = "/ms/pharma/get-user-pharma-entries";
+    private static final String LIST_URL = "/ms/medicines";
     private static final String SIGNUP_URL = "/ms/user/create-new-user";
 
     private String userToken;
@@ -37,7 +37,6 @@ class ErrorResponseTest extends IntegrationTestBase {
     void adminOnlyPagesGive403ToUsers() throws Exception {
         String message = "You do not have permission to do this.";
         expectError(asUser(get("/ms/user/get-all-users")), 403, message);
-        expectError(asUser(get("/ms/pharma/get-all-pharma-entries")), 403, message);
         expectError(asUser(delete("/ms/user/delete-user/1")), 403, message);
     }
 
