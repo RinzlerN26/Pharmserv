@@ -1,5 +1,7 @@
 package com.pharma.pharmserv;
 
+import java.util.Map;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -30,8 +32,11 @@ public abstract class IntegrationTestBase {
 
     protected static final String PASSWORD = "old-password";
 
+    @SuppressWarnings("resource")
     @ServiceConnection
-    static final MySQLContainer<?> MYSQL = new MySQLContainer<>("mysql:8.0.30");
+    static final MySQLContainer<?> MYSQL = new MySQLContainer<>("mysql:8.0.30")
+            .withTmpFs(Map.of("/var/lib/mysql", "rw"))
+            .withStartupTimeoutSeconds(300);
 
     static {
         MYSQL.start();

@@ -7,7 +7,9 @@ Pharmserv is a pharmacy inventory application built with Spring Boot and Angular
 ## Features
 
 - **Batch-wise stock** — each medicine has batches with their own dealer, purchase rate, expiry date and quantity.
-- **Stock history** — every purchase and adjustment is recorded with the quantity left after it.
+- **Sales that use the earliest expiry first (FEFO)** — a sale is split across batches automatically, and expired stock is never sold.
+- **No double sales** — sending the same sale again with the same `Idempotency-Key` returns the first result.
+- **Stock history** — every purchase, sale and adjustment is recorded with the quantity left after it.
 - **Safe stock changes** — database row locks stop two changes at once from overwriting each other.
 - **Expiry and low stock warnings** — expired stock is not counted as available to sell.
 - **User accounts** — JWT sign-in, rate limiting, and an admin page to manage users.

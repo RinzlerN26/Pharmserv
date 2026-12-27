@@ -10,6 +10,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.pharma.pharmserv.DTO.Request.MedicineRequest;
@@ -20,6 +21,7 @@ import com.pharma.pharmserv.Entities.Medicine;
 import com.pharma.pharmserv.Exception.CustomServiceException;
 import com.pharma.pharmserv.Repositories.MedicineBatchRepository;
 import com.pharma.pharmserv.Repositories.MedicineRepository;
+import com.pharma.pharmserv.Repositories.SaleRepository;
 
 @Service
 public class MedicineService {
@@ -27,16 +29,19 @@ public class MedicineService {
     private final CurrentUserService currentUser;
     private final MedicineRepository medicineRepository;
     private final MedicineBatchRepository batchRepository;
+    private final SaleRepository saleRepository;
     private final Clock clock;
 
     public MedicineService(
             CurrentUserService currentUser,
             MedicineRepository medicineRepository,
             MedicineBatchRepository batchRepository,
+            SaleRepository saleRepository,
             Clock clock) {
         this.currentUser = currentUser;
         this.medicineRepository = medicineRepository;
         this.batchRepository = batchRepository;
+        this.saleRepository = saleRepository;
         this.clock = clock;
     }
 
@@ -69,13 +74,23 @@ public class MedicineService {
         save(getOwnMedicine(id), request);
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void deleteMedicine(Integer id) {
-        medicineRepository.delete(Objects.requireNonNull(getOwnMedicine(id)));
+        Medicine medicine = lockOwnMedicine(id);
+        if (saleRepository.existsByMedicine(medicine)) {
+            throw new CustomServiceException(
+                    HttpStatus.CONFLICT, "This medicine has sales, so it cannot be deleted.");
+        }
+        medicineRepository.delete(Objects.requireNonNull(medicine));
     }
 
     Medicine getOwnMedicine(Integer id) {
         return medicineRepository.findByIdAndUser(id, currentUser.get())
+                .orElseThrow(this::notFound);
+    }
+
+    Medicine lockOwnMedicine(Integer id) {
+        return medicineRepository.findByIdAndUserForUpdate(id, currentUser.get())
                 .orElseThrow(this::notFound);
     }
 

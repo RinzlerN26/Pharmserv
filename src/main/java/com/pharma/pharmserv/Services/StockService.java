@@ -9,6 +9,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.pharma.pharmserv.DTO.Request.AddBatchRequest;
@@ -21,6 +22,7 @@ import com.pharma.pharmserv.Entities.StockMovement;
 import com.pharma.pharmserv.Enums.StockMovementType;
 import com.pharma.pharmserv.Exception.CustomServiceException;
 import com.pharma.pharmserv.Repositories.MedicineBatchRepository;
+import com.pharma.pharmserv.Repositories.SaleItemRepository;
 import com.pharma.pharmserv.Repositories.StockMovementRepository;
 
 @Service
@@ -32,6 +34,7 @@ public class StockService {
     private final MedicineService medicineService;
     private final MedicineBatchRepository batchRepository;
     private final StockMovementRepository movementRepository;
+    private final SaleItemRepository saleItemRepository;
     private final Clock clock;
 
     public StockService(
@@ -39,18 +42,20 @@ public class StockService {
             MedicineService medicineService,
             MedicineBatchRepository batchRepository,
             StockMovementRepository movementRepository,
+            SaleItemRepository saleItemRepository,
             Clock clock) {
         this.currentUser = currentUser;
         this.medicineService = medicineService;
         this.batchRepository = batchRepository;
         this.movementRepository = movementRepository;
+        this.saleItemRepository = saleItemRepository;
         this.clock = clock;
     }
 
     @Transactional
     public BatchResponse addBatch(Integer medicineId, AddBatchRequest request) {
         MedicineBatch batch = new MedicineBatch();
-        batch.setMedicine(medicineService.getOwnMedicine(medicineId));
+        batch.setMedicine(medicineService.lockOwnMedicine(medicineId));
         batch.setQuantity(request.quantity());
         saveDetails(batch, request.batch());
         movementRepository.save(
@@ -63,9 +68,14 @@ public class StockService {
         saveDetails(lockOwnBatch(batchId), request);
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void deleteBatch(Integer batchId) {
-        batchRepository.delete(Objects.requireNonNull(lockOwnBatch(batchId)));
+        MedicineBatch batch = lockOwnBatch(batchId);
+        if (saleItemRepository.existsByBatch(batch)) {
+            throw new CustomServiceException(
+                    HttpStatus.CONFLICT, "This batch has sales, so it cannot be deleted.");
+        }
+        batchRepository.delete(Objects.requireNonNull(batch));
     }
 
     @Transactional
